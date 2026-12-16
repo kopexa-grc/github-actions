@@ -114,6 +114,11 @@ cache mount through actions/cache + buildkit-cache-dance. The caller supplies
 next-cache-target (default /app/.next/cache; hello uses /app/apps/client/.next/cache).
 pnpm dependencies remain cached as a Docker layer; its unchanged store is not
 exported on every commit, avoiding a large upload.
+Set dependency-target to the Dockerfile stage that installs dependencies (hello:
+dependencies) to cache only that stage. Without it, every run exports all layers
+with mode=max, including source and build output that no later run can reuse; on
+hello that export took 3 to 7 minutes per run. With it, a rerun of the same commit
+rebuilds the application layers.
 The external cache key includes environment, public config, Dockerfile, lockfile,
 runner architecture and commit. Restoration falls back within the same config and
 lockfile scope, preserving warm incremental builds after source changes.
