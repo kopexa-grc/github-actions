@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.7](https://github.com/kopexa-grc/github-actions/compare/v0.0.6...v0.0.7) (2026-12-16)
+
+
+### Performance Improvements
+
+* cache only the dependency stage of Next.js image builds ([#15](https://github.com/kopexa-grc/github-actions/issues/15)) ([f525236](https://github.com/kopexa-grc/github-actions/commit/f525236f698a24b7aa20fb7147943f11cc882a32))
+
 ## [0.0.6](https://github.com/kopexa-grc/github-actions/compare/v0.0.5...v0.0.6) (2026-11-18)
 
 
