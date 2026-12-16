@@ -30,6 +30,10 @@ on:
       image-alias:
         default: website
         type: string
+      dependency-target:
+        description: Optional Docker stage to cache independently of source and release metadata
+        default: ""
+        type: string
       next-cache-target:
         default: /app/.next/cache
         type: string
@@ -110,6 +114,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Cache only the stable dependency stage with mode=max. Source, generated
+      # pages and standalone output otherwise cost minutes to export every run.
+      - name: Cache dependency stage
+        if: inputs.dependency-target != ''
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          platforms: ${{ inputs.platforms }}
+          target: ${{ inputs.dependency-target }}
+          push: false
+          cache-from: type=gha,scope=${{ github.event.repository.name }}-dependencies-${{ inputs.environment }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=${{ github.event.repository.name }}-dependencies-${{ inputs.environment }}
       - id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -125,8 +142,12 @@ jobs:
             DEPLOYMENT_ENV=${{ inputs.environment }}
             NEXT_PUBLIC_DEPLOYMENT_ENV=${{ inputs.environment }}
             NEXT_PUBLIC_CONFIG_JSON=${{ vars.NEXT_PUBLIC_CONFIG_JSON || '{}' }}
-          cache-from: type=gha,scope=${{ github.event.repository.name }}-${{ inputs.environment }}
-          cache-to: type=gha,mode=max,ignore-error=true,scope=${{ github.event.repository.name }}-${{ inputs.environment }}
+          cache-from: |
+            type=gha,scope=${{ github.event.repository.name }}-${{ inputs.environment }}
+            type=gha,scope=${{ github.event.repository.name }}-dependencies-${{ inputs.environment }}
+          # With a dependency stage, the remaining layers change on every commit and
+          # no later run can reuse them, so they are not exported.
+          cache-to: ${{ inputs.dependency-target == '' && format('type=gha,mode=max,ignore-error=true,scope={0}-{1}', github.event.repository.name, inputs.environment) || '' }}
       - name: Smoke test published image
         env:
           IMAGE: ${{ inputs.image }}

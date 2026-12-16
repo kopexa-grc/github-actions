@@ -21,6 +21,10 @@ on:
         description: Deprecated; envs owns target paths
         default: ""
         type: string
+      dependency-target:
+        description: Optional Docker stage to cache independently of source and release metadata
+        default: ""
+        type: string
       next-cache-target:
         default: /app/.next/cache
         type: string
@@ -95,6 +99,7 @@ jobs:
       environment: staging
       source-ref: ${{ github.sha }}
       dockerfile: ${{ inputs.dockerfile }}
+      dependency-target: ${{ inputs.dependency-target }}
       next-cache-target: ${{ inputs.next-cache-target }}
       image: ${{ inputs.image }}
       image-tag: staging-${{ github.sha }}
@@ -110,6 +115,7 @@ jobs:
       environment: production
       source-ref: ${{ needs.release.outputs.tag }}
       dockerfile: ${{ inputs.dockerfile }}
+      dependency-target: ${{ inputs.dependency-target }}
       next-cache-target: ${{ inputs.next-cache-target }}
       image: ${{ inputs.image }}
       image-tag: ${{ needs.release.outputs.tag }}
